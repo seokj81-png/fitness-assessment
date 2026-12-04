@@ -34,6 +34,8 @@ export default async function ClientDetailPage({ params }: { params: { id: strin
     date: a.date.toISOString(),
     bmi: a.bmi,
     vo2max: a.vo2max,
+    run5minDist: a.run5minDist,
+    cooperDist: a.cooperDist,
     fms: a.fms,
     biaBf: a.biaBf,
     bodyFatSf: a.bodyFatSf,

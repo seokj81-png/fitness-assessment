@@ -27,6 +27,8 @@ interface AssessmentRow {
   date: string; // ISO string
   bmi: number | null;
   vo2max: number | null;
+  run5minDist?: number | null;
+  cooperDist?: number | null;
   fms: string | null;
   biaBf: number | null;
   bodyFatSf: number | null;
@@ -363,6 +365,8 @@ export default function TrendCharts({
           }),
           bmi: a.bmi,
           vo2max: a.vo2max,
+          cooperDist: a.cooperDist || null,
+          run5minDist: a.run5minDist || null,
           fms: calcFmsTotal(a.fms),
           bodyFat: a.biaBf ?? a.bodyFatSf,
           rhr: a.rhr,
@@ -438,6 +442,20 @@ export default function TrendCharts({
         { value: vo2Row[1], label: `평균 하한 ${vo2Row[1]}`, color: GRAY },
         { value: vo2Row[3], label: `우수 진입 ${vo2Row[3]}`, color: GRAY },
       ],
+      dir: 'up' as const,
+    },
+    data.some((d) => d.cooperDist != null) && {
+      key: 'cooperDist',
+      label: '⑤ 12분 달리기 거리',
+      color: '#2c2c2c',
+      unit: 'm',
+      dir: 'up' as const,
+    },
+    data.some((d) => d.run5minDist != null) && {
+      key: 'run5minDist',
+      label: '⑤ 5분 달리기 거리',
+      color: '#2c2c2c',
+      unit: 'm',
       dir: 'up' as const,
     },
     data.some((d) => d.grip != null) && {

@@ -67,6 +67,7 @@ import ShareButton from './ShareButton';
 import CamAngleSummary from '@/components/rom/CamAngleSummary';
 import { camGroupsIn } from '@/lib/pose-angles';
 import { estClass, estLabel, estValue, readEstList } from '@/lib/est1rm';
+import RunDistanceCompare from '@/components/assessment/RunDistanceCompare';
 
 export const dynamic = 'force-dynamic';
 
@@ -92,6 +93,32 @@ export default async function AssessmentViewPage({
     orderBy: { date: 'desc' },
   });
   const p = prevRaw ? parseAssessment(prevRaw) : null;
+
+  // 달린 거리 비교용 — 같은 검사(5분·12분 달리기)를 한 가장 최근의 이전 평가
+  // (직전 평가에서 그 검사를 안 했어도 그 전 기록과 비교되게)
+  const prevDistWhere = {
+    clientId: client.id,
+    id: { not: assessmentRaw.id },
+    date: { lt: assessmentRaw.date },
+  };
+  const [prevRun5, prevCooper] = await Promise.all([
+    assessmentRaw.run5minDist
+      ? prisma.assessment.findFirst({
+          where: { ...prevDistWhere, run5minDist: { gt: 0 } },
+          orderBy: { date: 'desc' },
+          select: { date: true, run5minDist: true },
+        })
+      : null,
+    assessmentRaw.cooperDist
+      ? prisma.assessment.findFirst({
+          where: { ...prevDistWhere, cooperDist: { gt: 0 } },
+          orderBy: { date: 'desc' },
+          select: { date: true, cooperDist: true },
+        })
+      : null,
+  ]);
+  const shortDate = (d: Date | string) =>
+    new Date(d).toLocaleDateString('ko-KR', { year: '2-digit', month: 'numeric', day: 'numeric' });
 
   const a = parseAssessment(assessmentRaw);
   const sex: Sex = client.sex === 'F' ? 'F' : 'M';
@@ -324,6 +351,8 @@ export default async function AssessmentViewPage({
     addDelta('체중', pw ?? null, w ?? null, 'kg', 'neutral');
     addDelta('체지방률', p.biaBf ?? null, a.biaBf ?? null, '%', 'down');
     addDelta('VO₂max', round1(prevVo2), round1(vo2 ?? null), '', 'up');
+    addDelta('5분 달리기 거리', p.run5minDist ?? null, a.run5minDist ?? null, 'm', 'up');
+    addDelta('12분 달리기 거리', p.cooperDist ?? null, a.cooperDist ?? null, 'm', 'up');
     addDelta(
       '악력 합산',
       p.gripR != null && p.gripL != null ? p.gripR + p.gripL : null,
@@ -912,6 +941,25 @@ export default async function AssessmentViewPage({
             {vo2Class && (
               <ResultRow label="VO₂max" result={vo2Class} unit="ml/kg/min" grade={{ test: 'vo2max', age, sex }} />
             )}
+            {/* 달린 거리 — 회원이 보기 쉽게 m와 이전 대비 막대 */}
+            {a.cooperDist ? (
+              <RunDistanceCompare
+                label="12분 달리기"
+                cur={a.cooperDist}
+                curDate={shortDate(a.date)}
+                prev={prevCooper?.cooperDist}
+                prevDate={prevCooper ? shortDate(prevCooper.date) : null}
+              />
+            ) : null}
+            {a.run5minDist ? (
+              <RunDistanceCompare
+                label="5분 달리기"
+                cur={a.run5minDist}
+                curDate={shortDate(a.date)}
+                prev={prevRun5?.run5minDist}
+                prevDate={prevRun5 ? shortDate(prevRun5.date) : null}
+              />
+            ) : null}
             {vo2Estimates.length > 1 && (
               <div className="md:col-span-2 text-sm space-y-1">
                 <div className="text-xs text-slate-500">검사별 추정치 — 최고 기록이 최종 분류에 사용됨</div>

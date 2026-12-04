@@ -25,6 +25,8 @@ type AssessmentRow = {
   biaBf?: number | null;
   bodyFatSf?: number | null;
   vo2max?: number | null;
+  run5minDist?: number | null;
+  cooperDist?: number | null;
   rhr?: number | null;
   sbp?: number | null;
   dbp?: number | null;
@@ -98,6 +100,8 @@ const LINE_CHARTS: ChartConfig[] = [
   { title: 'BMI', lines: [{ key: 'bmi', label: 'BMI', color: '#2c2c2c' }], lower: 0 },
   { title: '체지방률 (%)', lines: [{ key: 'bf', label: '체지방률 (%)', color: '#2c2c2c' }], lower: 0, upper: 100 },
   { title: '심폐 지구력 — VO₂max (ml/kg/min)', lines: [{ key: 'vo2max', label: 'VO₂max', color: '#2c2c2c' }], lower: 0 },
+  { title: '12분 달리기 거리 (m)', lines: [{ key: 'cooperDist', label: '12분 달리기', color: '#2c2c2c' }], lower: 0 },
+  { title: '5분 달리기 거리 (m)', lines: [{ key: 'run5minDist', label: '5분 달리기', color: '#2c2c2c' }], lower: 0 },
   { title: '안정 심박수 (bpm)', lines: [{ key: 'rhr', label: '안정 심박수', color: '#2c2c2c' }], lower: 0 },
   { title: '수축기 혈압 (mmHg)', lines: [{ key: 'sbp', label: '수축기 (SBP)', color: '#2c2c2c' }], lower: 0 },
   { title: '이완기 혈압 (mmHg)', lines: [{ key: 'dbp', label: '이완기 (DBP)', color: '#2c2c2c' }], lower: 0 },
@@ -251,6 +255,8 @@ export default function TrendCharts({ clientId }: { clientId: string }) {
     bmi: r.bmi ?? null,
     bf: r.biaBf ?? r.bodyFatSf ?? null,
     vo2max: r.vo2max ?? null,
+    cooperDist: r.cooperDist || null,
+    run5minDist: r.run5minDist || null,
     rhr: r.rhr ?? null,
     sbp: r.sbp ?? null,
     dbp: r.dbp ?? null,

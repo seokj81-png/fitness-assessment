@@ -8,6 +8,7 @@ import { parseSenior } from '@/lib/senior';
 import { buildFittProgram } from '@/lib/fitt';
 import { printPage } from '@/lib/browser';
 import type { Sex } from '@/lib/types';
+import RunDistanceCompare from '@/components/assessment/RunDistanceCompare';
 
 // ══════════════════════════════════════════════════════
 // 체력 평가 리포트 빌더 (P0-3) — 회원 전달용 1페이지
@@ -185,6 +186,8 @@ export default function ReportBuilder({
       { key: 'biaBf', label: '체지방률', unit: '%', dir: 'down', pp: true, get: (a) => a.biaBf },
       { key: 'biaSmm', label: '골격근량', unit: 'kg', dir: 'up', get: (a) => a.biaSmm },
       { key: 'vo2', label: '심폐지구력 VO₂max', unit: '', dir: 'up', get: vo2Of },
+      { key: 'cooper', label: '12분 달리기 거리', unit: 'm', dir: 'up', get: (a) => a.cooperDist },
+      { key: 'run5min', label: '5분 달리기 거리', unit: 'm', dir: 'up', get: (a) => a.run5minDist },
       {
         key: 'grip', label: '악력 (좌+우)', unit: 'kg', dir: 'up',
         get: (a) => (a.gripR != null && a.gripL != null ? a.gripR + a.gripL : null),
@@ -234,6 +237,10 @@ export default function ReportBuilder({
     [METRICS, base, target]
   );
   const visibleRows = rows.filter((r) => !excluded.has(r.m.key));
+  // 달린 거리 막대 — 두 회차 모두 기록이 있는 달리기 검사만
+  const distRows = visibleRows.filter(
+    (r) => (r.m.key === 'cooper' || r.m.key === 'run5min') && r.prev != null && r.cur != null
+  );
 
   // 변화 하이라이트 자동 문구 — 개선 항목 중 변화율 큰 순 2~3개 (체지방률 개선은 항상 우선)
   const highlights = useMemo(() => {
@@ -247,6 +254,12 @@ export default function ReportBuilder({
         return { r, d, pct, improved };
       })
       .filter((c) => c.improved && Math.abs(c.d) > 0.049);
+    // 달린 거리가 늘었으면 같은 내용인 VO₂max 문구는 뺀다 (회원에게는 거리가 더 쉽다)
+    const distUp = cands.some((c) => c.r.m.key === 'cooper' || c.r.m.key === 'run5min');
+    if (distUp) {
+      const i = cands.findIndex((c) => c.r.m.key === 'vo2');
+      if (i >= 0) cands.splice(i, 1);
+    }
     cands.sort((a, b) => Math.abs(b.pct ?? 0) - Math.abs(a.pct ?? 0));
     const bf = cands.find((c) => c.r.m.key === 'biaBf');
     const ordered = bf ? [bf, ...cands.filter((c) => c !== bf)] : cands;
@@ -780,6 +793,23 @@ export default function ReportBuilder({
                 <div style={{ fontSize: 10.5, color: MUTED, marginTop: 5 }}>
                   ▲/▼는 수치 방향, <span style={{ color: GREEN, fontWeight: 700 }}>초록 = 개선</span> ·{' '}
                   <span style={{ color: RED, fontWeight: 700 }}>빨강 = 관리 필요</span> (항목 성격 기준 · 체중은 목표에 따라 해석)
+                </div>
+              )}
+
+              {/* 달린 거리 변화 — 이전·이번 막대 (표에서 뺀 항목은 여기서도 빠짐) */}
+              {!single && distRows.length > 0 && (
+                <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
+                  {distRows.map((r) => (
+                    <RunDistanceCompare
+                      key={r.m.key}
+                      variant="report"
+                      label={r.m.key === 'cooper' ? '12분 달리기' : '5분 달리기'}
+                      cur={r.cur as number}
+                      curDate={fmtShort(target.date)}
+                      prev={r.prev}
+                      prevDate={fmtShort(base.date)}
+                    />
+                  ))}
                 </div>
               )}
 
